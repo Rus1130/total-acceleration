@@ -565,10 +565,17 @@
     
     generate();
 
-    const MARS_EPOCH_MSD = 93846.53831606936;
+    // const MARS_EPOCH_MSD = 93846.53831606936;
+
+    const EPOCH_EARTH_DATE = new Date("2120-01-01T00:00:00Z");
+
+    const MARS_EPOCH_MSD =
+        ((EPOCH_EARTH_DATE.getTime() / 86400000 + 2440587.5) - 2451549.5) / 1.0274912517
+        + 44796.0 - 0.0009626;
+
     const SOLS_PER_COMMON_YEAR = 668;
     const LEAP_INTERCALARY_DAYS = 3;
-    const LEAP_CYCLE = 5;
+    const LEAP_CYCLE = 5;   
 
     function marsIsLeapYear(year) {
         return ((year % LEAP_CYCLE) + LEAP_CYCLE) % LEAP_CYCLE === 0;
@@ -810,15 +817,14 @@
         }
     }
 
-    const term = "Pentamester"; // Quinester
+    const term = "quintester";   
 
-    addHoliday(3, 27, "Terraforming Day")
-    addHoliday(3, 24, "Terraforming Week", 3, 31)
     addHoliday(1, 1, `New Year's Day\nStart of First School ${term}`)
+    addHoliday(2, 18, "Terraforming Day")
+    addHoliday(2, 12, "Terraforming Week", 2, 19)
     addHoliday(3, 44, `End of First School ${term}`)
     addHoliday(6, 2, `Start of Second School ${term}`)
     addHoliday(9, 1, `End of Second School ${term}`)
-    addHoliday(12, 1, `Discovery Day`)
     addHoliday(11, 44, `Start of Third School ${term}`)
     addHoliday(14, 2, `End of Third School ${term}`)
 
@@ -859,7 +865,7 @@
 
     wireConverter();
 
-    earthDateInput.value = "2313-08-14"
+    earthDateInput.value = "2858-08-14"
     earthTimeInput.value = "18:40:25"
 
 </script>
