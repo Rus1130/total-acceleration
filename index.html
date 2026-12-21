@@ -74,10 +74,10 @@
 <head>
     <title>Space 2313</title>
     <meta content="Space 2313" property="og:title" />
-    <meta content="https://rus1130.github.io/space2313" property="og:url" />
+    <meta content="https://rus1130.github.io/total-acceleration" property="og:url" />
     <meta property="og:description" content="Space 2313 is an idealistic alternate reality where the Solar System is explored not to pad the egos of billionaires, but to advance the collective knowledge of humanity.">
     <meta name="theme-color" content="#fe0275" />
-    <meta name="og:image" content="https://rus1130.github.io/space2313/images/s23_slash_hat.png" />
+    <meta name="og:image" content="https://rus1130.github.io/total-acceleration/images/s23_slash_hat.png" />
     <link rel="icon" type="image/png" href="images/favicon.png">
 </head>
 <body>
@@ -132,7 +132,7 @@
             .filter(div => div.classList.contains('button'));
 
         let savedStories = JSON.parse(
-            localStorage.getItem('savedStories-space2313') || '{}'
+            localStorage.getItem('savedStories-total-acceleration') || '{}'
         );
 
         await Promise.all(divsWithClassButton.map(async (div, i) => {
@@ -166,7 +166,7 @@
                 savedStories[onclick] = storyHashes[onclick];
 
                 localStorage.setItem(
-                    'savedStories-space2313',
+                    'savedStories-total-acceleration',
                     JSON.stringify(savedStories)
                 );
 

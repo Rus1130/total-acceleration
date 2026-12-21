@@ -20,7 +20,7 @@ const date = `${day} ${months[month]}, ${year}`;
 
 let metaTitle = `<meta property="og:title"       content="${name}"`
 let metaDesc  = `<meta property="og:description" content=""`
-let metaURL   = `<meta property="og:url"         content="https://rus1130.github.io/space2313/${nameNormalized}"`
+let metaURL   = `<meta property="og:url"         content="https://rus1130.github.io/total-acceleration/${nameNormalized}"`
 
 // find the longest of the three strings, and pad the others with spaces to match
 let maxLength = Math.max(metaTitle.length, metaDesc.length, metaURL.length);
@@ -52,7 +52,7 @@ const HTML_TEMPLATE =
             returnButton.id = "return";
             returnButton.textContent = "▌< Return";
             returnButton.onclick = () => {
-                location.href = 'https://rus1130.github.io/space2313/';
+                location.href = 'https://rus1130.github.io/total-acceleration/';
             };
             tw.appendToTarget(returnButton);
             tw.target.style.overflowY = 'scroll';
