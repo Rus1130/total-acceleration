@@ -79,7 +79,7 @@ into the [@use "red" "red"] sunset of tomorrow.[sleep 1000][linebreak]
 
 To my son,[newline]
 [glitch 4].[sleep 1200][linebreak]
-[speed 120]0047\/[sleep 900]06\/[sleep 900]21
+[speed 120]0291\/[sleep 900]06\/[sleep 900]21
 
 [sleep 1700][linebreak]
 [function "end"]

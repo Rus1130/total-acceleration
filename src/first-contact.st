@@ -15,7 +15,7 @@ typewriter: {
 [sleep 1000]
 
 [tab 6]From: [speed 70 override]tgardinier@lassel.um.orri[speeddefault][newline]
-[tab 6]Sent: [speed 70 override]August 14th,[sleep 500] 2313[sleep 500] 18:40:25 SST[speeddefault][newline]
+[tab 6]Sent: [speed 70 override]August 14th,[sleep 500] 2858[sleep 500] 18:40:25 SST[speeddefault][newline]
 [tab 8]To: [speed 70 override]kdevine@falstaff.ob.orri[speeddefault][newline]
 [tab 3]Subject: [speed 70 override]Strange Data[speeddefault][newline]
 Attachment: [speed 70 override]data.fits[speeddefault][newline]
@@ -40,7 +40,7 @@ I recently collected this data, but I ran into an issue trying to read it. It sa
     [sleep 1000]
 
     [tab 6]From: [speed 70 override]kdevine@falstaff.ob.orri[speeddefault][newline]
-    [tab 6]Sent: [speed 70 override]August 14th,[sleep 500] 2313[sleep 500] 19:26:51 SST[speeddefault][newline]
+    [tab 6]Sent: [speed 70 override]August 14th,[sleep 500] 2858[sleep 500] 19:26:51 SST[speeddefault][newline]
     [tab 8]To: [speed 70 override]tgardinier@lassel.um.orri[speeddefault][newline]
     [tab 3]Subject: [speed 70 override]Re:[sleep 520] Strange Data[speeddefault][linebreak]
 
@@ -61,7 +61,7 @@ I recently collected this data, but I ran into an issue trying to read it. It sa
     [sleep 1000]
 
     [tab 6]From: [speed 70 override]tgardinier@lassel.um.orri[speeddefault][newline]
-    [tab 6]Sent: [speed 70 override]August 14th,[sleep 500] 2313[sleep 500] 19:28:05 SST[speeddefault][newline]
+    [tab 6]Sent: [speed 70 override]August 14th,[sleep 500] 2858[sleep 500] 19:28:05 SST[speeddefault][newline]
     [tab 8]To: [speed 70 override]kdevine@falstaff.ob.orri[speeddefault][newline]
     [tab 3]Subject: [speed 70 override]Re:[sleep 520] Re:[sleep 520] Strange Data[speeddefault][linebreak]
 
@@ -77,7 +77,7 @@ I recently collected this data, but I ran into an issue trying to read it. It sa
 
 [page "3"]
     [tab 6]From: [speed 70 override]kdevine@falstaff.ob.orri[speeddefault][newline]
-    [tab 6]Sent: [speed 70 override]August 15th,[sleep 500] 2313[sleep 500] 12:16:20 SST[speeddefault][newline]
+    [tab 6]Sent: [speed 70 override]August 15th,[sleep 500] 2858[sleep 500] 12:16:20 SST[speeddefault][newline]
     [tab 8]To: [speed 70 override]tgardinier@lassel.um.orri[speeddefault][newline]
     [tab 3]Subject: [speed 150 override]WHAT THE FUCK[speeddefault][newline]
     Attachment: [speed 100 override]data.txt[speeddefault][linebreak]
