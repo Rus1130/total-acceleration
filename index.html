@@ -40,7 +40,10 @@
         left: 0;
         z-index: 10000;
         background-color: black;
-        color: black;
+        color: white;
+        display: flex;
+        justify-content: center;
+        align-items: center;
     }
 
     .gold {
@@ -52,6 +55,14 @@
         flex-direction: row;
         flex-wrap: wrap;
         gap: 6px;
+    }
+
+    .inline {
+        display: inline;
+    }
+
+    .question {
+        cursor: help;
     }
 
     .container {
@@ -67,9 +78,10 @@
         width: 100%;
     }
 
-    .warning::after {
-        content: " <!>"
-    }
+    /* .warning::after {
+        content: " <!>";
+        cursor: help;
+    } */
 </style>
 <head>
     <title>Total Acceleration</title>
@@ -82,7 +94,7 @@
 </head>
 <body>
     <div class="cover">
-        If ur reading this ur a jackass
+        Literally just hashing the stories every time because I am NOT maintaining a json file of hashes because that means I have to update the hashes every single time I update the file HEELLLLL NO
     </div>
     <div class="description">
         Total Acceleration is an idealistic alternate reality where the Solar System is explored not to pad the egos of billionaires, but to advance the collective knowledge of humanity.<br><br>My inspirations are Hardspace: Shipbreaker, Cowboy Bebop, Cyberpunk 2077/Edgerunners, Solstice - 5<br><br>
@@ -109,11 +121,11 @@
     <div class="button" data-onclick="./interview-with-a-new-scottish-shepherd">▌Interview with a New Scottish Shepherd</div>
     <!-- <div class="button" data-onclick="./ship-transit-log">▌Ship Transit Log</div> -->
     <div class="button" data-onclick="./psyche-incident">▌PSYCHE INCIDENT</div>
-    <div class="button" data-onclick="./information-weaponry-defenses">▌Information: Weaponry & Defenses</div>
+    <div class="button hidden" data-onclick="./information-weaponry-defenses">▌Information: Weaponry & Defenses</div>
     <!-- <div class="button" data-onclick="./a-war-for">▌A War For</div> -->
     <div class="button" data-onclick="./just-a-mercury-boy">▌Just a Mercury Boy</div>
     <div class="button" data-onclick="./horizon">▌Horizon</div>
-    <div class="button warning" data-onclick="./second-contact">▌Second Contact</div>
+    <div class="button warning" data-onclick="./second-contact" data-warning="Mentions of prostitution">▌Second Contact</div>
     <div class="button hidden" data-onclick="./beacon">▌BEACON</div>
     <div class="button" data-onclick="./the-fall-of-man">▌The Fall of Man</div>
     <div class="button hidden" data-onclick="./posters">▌Posters</div>
@@ -150,6 +162,14 @@
                 div.textContent += " [NEW]";
             } else if(savedStories[onclick] !== hash) {
                 div.textContent += "*";
+            }
+
+            if(div.classList.contains("warning")){
+                const warning = document.createElement("span");
+                warning.textContent = " <!>";
+                warning.title = div.dataset.warning;
+                warning.classList.add("inline", "question");
+                div.appendChild(warning)
             }
 
             dummy.remove();
