@@ -185,6 +185,8 @@
                 // Mark only this story as seen
                 savedStories[onclick] = storyHashes[onclick];
 
+                div.firstChild.textContent = div.firstChild.textContent.replace(/( \[NEW\]|\*)$/, "");
+
                 localStorage.setItem(
                     'savedStories-total-acceleration',
                     JSON.stringify(savedStories)
