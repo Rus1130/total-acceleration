@@ -73,6 +73,7 @@ typewriter: {
     newlineDelay: 500
     textColor: #ffffff
     backgroundColor: #000000
+    markdownStyling: false
     customDelays: {
         ",": 350
         ".": 600
