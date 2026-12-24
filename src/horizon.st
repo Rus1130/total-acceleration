@@ -43,4 +43,4 @@ He told me to leave it alone. So I did.[linebreak]
 
 Next morning, it was gone.
 
-[linebreak instant][sleep 1700][function "end"]
+[sleep 1700][linebreak sticky][function "end"]
