@@ -82,8 +82,7 @@ typewriter: {
 
 
 
-[sleep 1700][linebreak]
-[function "end"]
+[sleep 1700][linebreak][function "end"]
 `
 
 fs.writeFileSync(path.join(`${nameNormalized}.html`), HTML_TEMPLATE.replaceAll("\n", "\r\n"));

@@ -81,5 +81,4 @@ To my son,[newline]
 [glitch 4].[sleep 1200][linebreak]
 [speed 120]0281\/[sleep 900]06\/[sleep 900]21
 
-[sleep 1700][linebreak]
-[function "end"]
+[sleep 1700][linebreak][function "end"]

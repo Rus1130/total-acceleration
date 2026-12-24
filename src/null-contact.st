@@ -56,5 +56,4 @@ hopefully theyre still there[newline]
 dont know how long that thing was floating[newline]
 around for[newline]
 I hope theyre nice
-[sleep 1700][linebreak]
-[function "end"]
+[sleep 1700][linebreak][function "end"]

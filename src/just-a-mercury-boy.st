@@ -214,4 +214,4 @@ Before he could reply, she left, weaving through the chairs back to her desk at 
 
 He added the report to his watch list, closed it, and began working on the next one.
 
-[sleep 1700][linebreak instant][function "end"]
+[sleep 1700][linebreak][function "end"]

@@ -109,5 +109,5 @@ I recently collected this data, but I ran into an issue trying to read it. It sa
     [speed 240]Ha[sleep 220]ppy.[sleep 1200][newline]
     [speed 220]Go[speed 80]0[removelast 1][speed 230]odbye.[sleep 1100][linebreak]
 
-    [sleep 700][function "end"]
+    [sleep 1700][linebreak][function "end"]
 [page end]

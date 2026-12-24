@@ -104,6 +104,6 @@ As the vessel had not yet fully left ITA Basilica space, ORRI field researchers 
 
     [linebreak instant]
     End of transcript.[linebreak]
-    End of report.[linebreak instant]
-    [sleep 1700][function "end"]
+    End of report.
+    [sleep 1700][linebreak][function "end"]
 [page end]

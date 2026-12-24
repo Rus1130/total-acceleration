@@ -81,6 +81,6 @@ S: Good thing those don’t have a drive in them, or else we’d be in trouble.[
 
 I: Oh my [sleep 200]god![sleep 400][linebreak]
 
-S: [speed 70]Sorry lassie, gotta run.[sleep 600][linebreak]
+S: [speed 70]Sorry lassie, gotta run.[sleep 600]
 
-[sleep 700][function "end"]
+[sleep 1700][linebreak][function "end"]
