@@ -77,7 +77,7 @@
 
 <head>
     <meta property="og:title" content="Mars Map">
-    <meta property="og:description" content="Interactive SVG pan and zoom viewer">
+    <meta property="og:description" content="Mars map for Total Acceleration">
 </head>
 
 <body>
@@ -98,8 +98,8 @@
 <script src="https://cdn.jsdelivr.net/npm/openseadragon@5.0.1/build/openseadragon/openseadragon.min.js"></script>
 <script>
     // Must match the size vips reported and the dzsave settings (these are the defaults)
-    const MAP_WIDTH = 10885;
-    const MAP_HEIGHT = 6123;
+    const MAP_WIDTH = 32655;
+    const MAP_HEIGHT = 18369;
 
     const zoomLevel = document.getElementById("zoomLevel");
     const status = document.getElementById("status");
@@ -108,16 +108,30 @@
         id: "viewer",
         drawer: "canvas",
         showNavigationControl: false,
+        animationTime: 0,
+        gestureSettingsTouch: {
+            flickEnabled: false
+        },
+        gestureSettingsPen: {
+            flickEnabled: false
+        },
         maxZoomPixelRatio: 4,
-        gestureSettingsMouse: { clickToZoom: false, dblClickToZoom: true },
+        gestureSettingsMouse: {
+            clickToZoom: false,
+            dblClickToZoom: true,
+            flickEnabled: false
+        },
         tileSources: {
             Image: {
                 xmlns: "http://schemas.microsoft.com/deepzoom/2008",
-                Url: "tiles_files/",
-                Format: "jpeg",
+                Url: "mars_files/",
+                Format: "png",
                 Overlap: "1",
                 TileSize: "254",
-                Size: { Width: String(MAP_WIDTH), Height: String(MAP_HEIGHT) }
+                Size: {
+                    Width: String(MAP_WIDTH),
+                    Height: String(MAP_HEIGHT)
+                }
             }
         }
     });
@@ -139,7 +153,7 @@
         showZoom();
     });
 
-    viewer.addHandler("animation", showZoom);
+    viewer.addHandler("update-viewport", showZoom);
 
     viewer.addHandler("tile-load-failed", function() {
         status.textContent = "Some tiles failed to load. Check the tiles_files folder.";

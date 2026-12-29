@@ -1,3 +1,4 @@
 {
-    "liveServer.settings.port": 20130
+    "liveServer.settings.port": 20130,
+    "git.ignoreLimitWarning": true
 }
