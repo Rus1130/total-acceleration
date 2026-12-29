@@ -1,268 +1,324 @@
 <style>
     button:focus, input:focus, select:focus, textarea:focus, [contenteditable]:focus {
-        outline:none;
+        outline: none;
+    }
+
+    body {
+        background-color: black;
+        color: white;
+        font-family: monospace;
+        margin: 0;
+        overflow: hidden;
+    }
+
+    #viewer {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        cursor: grab;
+        touch-action: none;
+        user-select: none;
+    }
+
+    #viewer.dragging {
+        cursor: grabbing;
+    }
+
+    #svgContainer {
+        position: absolute;
+        left: 0;
+        top: 0;
+        transform-origin: 0 0;
+    }
+
+    #svgContainer img {
+        display: block;
+        max-width: none;
+        max-height: none;
+    }
+
+    #controls {
+        position: fixed;
+        top: 10px;
+        left: 10px;
+        z-index: 10;
+        display: flex;
+        gap: 5px;
+        flex-wrap: wrap;
+        background-color: #f0f0f0;
+        padding: 8px;
+        border: 1px solid #ccc;
+    }
+
+    button {
+        background-color: #fff;
+        color: #222;
+        border: 1px solid #bbb;
+        padding: 6px 10px;
+        font-family: monospace;
+        cursor: pointer;
+    }
+
+    button:hover {
+        background-color: #e0e0e0;
+    }
+
+    #zoomLevel {
+        position: fixed;
+        bottom: 10px;
+        right: 10px;
+        background-color: #f0f0f0;
+        color: #222;
+        border: 1px solid #ccc;
+        padding: 6px 10px;
+        pointer-events: none;
+    }
+
+    #status {
+        position: fixed;
+        bottom: 10px;
+        left: 10px;
+        background-color: #f0f0f0;
+        color: #222;
+        border: 1px solid #ccc;
+        padding: 6px 10px;
+        pointer-events: none;
     }
 </style>
+
 <head>
-    <meta property="og:title" content="Map of Mars">
-    <meta property="og:description" content="Map of Mars for Space 2213">
-    <meta property="og:url" content="rus1130.github.io/total-acceleration/maps/mars/">
-    <script src="../../src/two.js"></script>
-    <script src="index.js"></script>
+    <meta property="og:title" content="Mars Map">
+    <meta property="og:description" content="Interactive SVG pan and zoom viewer">
 </head>
+
 <body>
-    
-    
+    <div id="viewer">
+        <div id="svgContainer"><img id="svgImage" alt="Mars map" draggable="false"></div>
+    </div>
+
+    <div id="controls">
+        <button id="zoomIn">+</button>
+        <button id="zoomOut">-</button>
+        <button id="fit">Fit</button>
+        <button id="reset">Reset</button>
+        <button id="fullscreen">Fullscreen</button>
+    </div>
+
+    <div id="zoomLevel">100%</div>
+    <div id="status">Loading...</div>
 </body>
+
 <script>
-    function blankLabel(count){
-        return Array.from({length: count}, (_, i) => ({}));
+    const SVG_PATH = "map.svg";
+
+    const viewer = document.getElementById("viewer");
+    const svgImage = document.getElementById("svgImage");
+    const container = document.getElementById("svgContainer");
+    const zoomLevel = document.getElementById("zoomLevel");
+    const status = document.getElementById("status");
+
+    const view = {
+        scale: 1,
+        x: 0,
+        y: 0,
+        minScale: 0.01,
+        maxScale: 100,
+        dragging: false,
+        lastX: 0,
+        lastY: 0,
+        pointers: new Map(),
+        pinch: null,
+        width: 0,
+        height: 0
+    };
+
+    function render() {
+        container.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.scale})`;
+
+        zoomLevel.textContent = `${(view.scale * 100).toFixed(2)}%`;
     }
 
-    document.addEventListener("click", function(event) {
-        const el = two.renderer.domElement;
-        const rect = el.getBoundingClientRect();
-        const scaleX = WIDTH / rect.width;
-        const scaleY = HEIGHT / rect.height;
+    function clampScale(scale) {
+        return Math.min(view.maxScale, Math.max(view.minScale, scale));
+    }
 
-        const x = (event.clientX - rect.left) * scaleX;
-        const y = (event.clientY - rect.top) * scaleY;
+    function fit() {
+        if (!view.width || !view.height) return;
 
-        console.log(x + ", " + y);
+        view.scale = Math.min(
+            viewer.clientWidth / view.width,
+            viewer.clientHeight / view.height
+        );
+
+        // Very large maps need to zoom out further than the default limit
+        view.minScale = Math.min(0.01, view.scale / 2);
+
+        view.x = (viewer.clientWidth - view.width * view.scale) / 2;
+        view.y = (viewer.clientHeight - view.height * view.scale) / 2;
+
+        render();
+    }
+
+    function zoomAt(factor, cx, cy) {
+        const nextScale = clampScale(view.scale * factor);
+        const ratio = nextScale / view.scale;
+
+        view.x = cx - (cx - view.x) * ratio;
+        view.y = cy - (cy - view.y) * ratio;
+        view.scale = nextScale;
+
+        render();
+    }
+
+    function localPoint(event) {
+        const rect = viewer.getBoundingClientRect();
+
+        return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+    }
+
+    // Restart the drag or pinch whenever the number of fingers changes
+    function startGesture() {
+        const points = [...view.pointers.values()];
+
+        view.pinch = null;
+        view.dragging = points.length === 1;
+        viewer.classList.toggle("dragging", view.dragging);
+
+        if (view.dragging) {
+            view.lastX = points[0].x;
+            view.lastY = points[0].y;
+        }
+
+        if (points.length === 2) {
+            view.pinch = {
+                distance: Math.hypot(
+                    points[0].x - points[1].x,
+                    points[0].y - points[1].y
+                ) || 1,
+                scale: view.scale,
+                x: view.x,
+                y: view.y,
+                midX: (points[0].x + points[1].x) / 2,
+                midY: (points[0].y + points[1].y) / 2
+            };
+        }
+    }
+
+    svgImage.addEventListener("load", function() {
+        // An SVG without width/height can report a size of 0 in some browsers
+        view.width = svgImage.naturalWidth || 1000;
+        view.height = svgImage.naturalHeight || 1000;
+
+        svgImage.width = view.width;
+        svgImage.height = view.height;
+
+        status.textContent = "Loaded";
+        fit();
     });
 
-    const CITY_NAMES = {
-        "src/cities/meridia/ophir/3": "Juven",
-        "src/cities/meridia/ambrosia/0": "New Thessaloniki",
-        "src/cities/uzboy/0": "Iğdır"
-    };
+    svgImage.addEventListener("error", function() {
+        status.textContent = `Failed to load ${SVG_PATH}`;
+    });
 
-    const sources = {
-        base: "src/baseMap.png",
-        cities: {
-            argyre: "cities/argyre.png",
-            uzboy: "cities/uzboy.png",
-            daedalia: "cities/daedalia.png",
-            boralia: {
-                district1: "cities/boralia/district_1.png",
-                district2: "cities/boralia/district_2.png",
-                district3: "cities/boralia/district_3.png",
-                district4: "cities/boralia/district_4.png",
-            },
-            new_scotland: {
-                west: "cities/new_scotland/west.png",
-                yellow: "cities/new_scotland/yellow.png",
-                blue: "cities/new_scotland/blue.png",
-                red: "cities/new_scotland/red.png",
-            },
-            meridia: {
-                ambrosia: "cities/meridia/ambrosia.png",
-                aurora: "cities/meridia/aurora.png",
-                ophir: "cities/meridia/ophir.png",
-                terra: "cities/meridia/terra.png",
-                thaumasia: "cities/meridia/thaumasia.png",
-                vinogradov: "cities/meridia/vinogradov.png",
-            }
-        },
-        borders: {
-            northern_union: "borders/northern_union.png",
-            meridia: "borders/meridia.png",
-            east_scotland: "borders/east_scotland.png",
-        },
-        subdivisions: {
-            northern_union: {
-                district1: "borders/boralia/district_1.png",
-                district2: "borders/boralia/district_2.png",
-                district3: "borders/boralia/district_3.png",
-                district4: "borders/boralia/district_4.png",
-            },
-            east_scotland: {
-                yellow: "borders/new_scotland/yellow.png",
-                blue: "borders/new_scotland/blue.png",
-                red: "borders/new_scotland/red.png",
-            },
-            meridia: {
-                ambrosia: "borders/meridia/ambrosia.png",
-                aurora: "borders/meridia/aurora.png",
-                ophir: "borders/meridia/ophir.png",
-                terra: "borders/meridia/terra.png",
-                thaumasia: "borders/meridia/thaumasia.png",
-                vinogradov: "borders/meridia/vinogradov.png",
-            }
+    viewer.addEventListener("wheel", function(event) {
+        event.preventDefault();
+
+        // Some browsers report lines or pages instead of pixels
+        const unit = [1, 16, viewer.clientHeight][event.deltaMode];
+        const point = localPoint(event);
+
+        zoomAt(Math.exp(-event.deltaY * unit * 0.0015), point.x, point.y);
+    }, { passive: false });
+
+    viewer.addEventListener("pointerdown", function(event) {
+        if (event.button !== 0) return;
+
+        viewer.setPointerCapture(event.pointerId);
+        view.pointers.set(event.pointerId, localPoint(event));
+        startGesture();
+    });
+
+    viewer.addEventListener("pointermove", function(event) {
+        if (!view.pointers.has(event.pointerId)) return;
+
+        const point = localPoint(event);
+        view.pointers.set(event.pointerId, point);
+
+        if (view.pointers.size === 1 && view.dragging) {
+            view.x += point.x - view.lastX;
+            view.y += point.y - view.lastY;
+
+            view.lastX = point.x;
+            view.lastY = point.y;
+
+            render();
         }
-    };
 
-    const WIDTH = 2048;
-    const HEIGHT = 1024;
-    const CITY_SCALE = 1.2;
-    const CITY_DEBUG = 0;
+        if (view.pointers.size === 2 && view.pinch) {
+            const points = [...view.pointers.values()];
 
-    const two = new Two({
-        width: WIDTH,
-        height: HEIGHT
-    }).appendTo(document.body);
+            const distance = Math.hypot(
+                points[0].x - points[1].x,
+                points[0].y - points[1].y
+            );
 
+            const midX = (points[0].x + points[1].x) / 2;
+            const midY = (points[0].y + points[1].y) / 2;
 
+            const nextScale = clampScale(
+                view.pinch.scale * distance / view.pinch.distance
+            );
+            const ratio = nextScale / view.pinch.scale;
 
-    const base = two.makeRectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT);
-    base.fill = new Two.Texture(sources.base);
-    base.noStroke();
+            view.x = midX - (view.pinch.midX - view.pinch.x) * ratio;
+            view.y = midY - (view.pinch.midY - view.pinch.y) * ratio;
 
-    // country borders
-    addOverlay(sources.borders.northern_union);
-    addOverlay(sources.borders.meridia);
-    addOverlay(sources.borders.east_scotland);
+            view.scale = nextScale;
 
-    // country subdivisions
-    addOverlay(sources.subdivisions.northern_union.district1);
-    addOverlay(sources.subdivisions.northern_union.district2);
-    addOverlay(sources.subdivisions.northern_union.district3);
-    addOverlay(sources.subdivisions.northern_union.district4);
+            render();
+        }
+    });
 
-    addOverlay(sources.subdivisions.east_scotland.yellow);
-    addOverlay(sources.subdivisions.east_scotland.blue);
-    addOverlay(sources.subdivisions.east_scotland.red);
+    function endPointer(event) {
+        if (!view.pointers.delete(event.pointerId)) return;
 
-    addOverlay(sources.subdivisions.meridia.ambrosia);
-    addOverlay(sources.subdivisions.meridia.aurora);
-    addOverlay(sources.subdivisions.meridia.ophir);
-    addOverlay(sources.subdivisions.meridia.terra);
-    addOverlay(sources.subdivisions.meridia.thaumasia);
-    addOverlay(sources.subdivisions.meridia.vinogradov);
-
-    for(let [type, source] of Object.entries(sources.subdivisions.meridia)){
-        getFirstNonTransparentColor("src/"+source).then(color => {
-            console.log(type, "color: ", color);
-        });
+        startGesture();
     }
 
-    //boralia
-    addCities(sources.cities.boralia.district1, [
-        {name: "Spit",   type: "default", pos: "r", y: 0},
-        {name: "Jury",   type: "default", pos: "r", y: 2, x: -2},
-        {name: "Khua",   type: "default", pos: "r", y: 3},
-        {name: "Spirin", type: "capital", pos: "r", x: 2},
-    ])
+    viewer.addEventListener("pointerup", endPointer);
+    viewer.addEventListener("pointercancel", endPointer);
 
-    addCities(sources.cities.boralia.district2, [
-        {name: "Akatol",     type: "default", pos: "l"},
-        {name: "Borderline", type: "default", pos: "r", y: 4},
-        {name: "Whiteice",   type: "subcapital", pos: "r", y: -4, x: -4},
-    ])
+    viewer.addEventListener("dblclick", function(event) {
+        const point = localPoint(event);
 
-    addCities(sources.cities.boralia.district3, [
-        {name: "Acida", type: "default", pos: "l", contrast: true, x: 10, y: -4},
-        {name: "Shipport", type: "subcapital", pos: "l", y: -2},
-    ])
+        zoomAt(2, point.x, point.y);
+    });
 
-    addCities(sources.cities.boralia.district4, [
-        {name: "Ironhull", type: "subcapital", pos: "r", x: 1},
-        {name: "Telaroute", type: "default", pos: "l", x: 2, y: 4},
-    ])
+    document.getElementById("zoomIn").addEventListener("click", function() {
+        zoomAt(1.5, viewer.clientWidth / 2, viewer.clientHeight / 2);
+    });
 
-    // new scotland
-    addCities(sources.cities.new_scotland.west, [
-        {name: "Olympia"},
-        {},
-        {name: "Patron"}
+    document.getElementById("zoomOut").addEventListener("click", function() {
+        zoomAt(1 / 1.5, viewer.clientWidth / 2, viewer.clientHeight / 2);
+    });
 
-    ])
-    addCities(sources.cities.new_scotland.yellow, [
-        {name: "Nilo", type: "subcapital", pos: "r", contrast: true},
-    ])
-    addCities(sources.cities.new_scotland.blue, [
-        {},
-        {name: "Temper", type: "subcapital", pos: "r", y: -5, x: -27, contrast: true},
-    ])
-    addCities(sources.cities.new_scotland.red, [
-        {name: "Sacra", contrast: true, type: "default", y: 2.7, x: -1},
-        {name: "Kassey", type: "capital", pos: "l", y: -4, x: 2}
-    ])
+    document.getElementById("fit").addEventListener("click", fit);
+    document.getElementById("reset").addEventListener("click", fit);
 
-    // argyre
-    addCities(sources.cities.argyre, [
-        {},
-        {name: "Arkhangelsk"},
-        {name: "Argyre City", contrast: true, pos: "l"},
-    ])
+    document.getElementById("fullscreen").addEventListener("click", async function() {
+        try {
+            if (!document.fullscreenElement) {
+                await document.documentElement.requestFullscreen();
+            } else {
+                await document.exitFullscreen();
+            }
+        } catch (error) {
+            status.textContent = "Fullscreen is not available";
+        }
+    });
 
-    // uzboy
-    addCities(sources.cities.uzboy, [
-        ...blankLabel(3),
-        {name: "Bosos", contrast: true, y: 3, x: -1},
-        {name: "Dehi", pos: "l", y: -2, x: 1, contrast: true},
-    ])
+    window.addEventListener("resize", fit);
 
-    // daedalia
-    addCities(sources.cities.daedalia, [
-        ...blankLabel(5),
-        {name: "Agan", y: 1.5, x: -1.2},
-        ...blankLabel(1),
-        {name: "Memnon", x: -0.4},
-        {name: "Pavonia", y: -3.5, x: -3},
-        {name: "Arsia", pos: "l", y: -1},
-        {name: "Ascra", y: 1}
-    ])
-
-    // meridia
-    addCities(sources.cities.meridia.ambrosia, [
-        ...blankLabel(3),
-        {name: "New Sicily", contrast: true, type: "subcapital", y: 3, x: -2, size: 10}
-    ])
-    addCities(sources.cities.meridia.aurora, [
-        ...blankLabel(26),
-        {name: "Oxia", pos: "r", y: 0, type: "subcapital", contrast: true, size: 10},
-    ])
-    addCities(sources.cities.meridia.ophir, [
-        ...blankLabel(4),
-        {name: "Xanthus", contrast: true, type: "subcapital", size: 12, x: -1}
-    ])
-    addCities(sources.cities.meridia.terra, [
-        ...blankLabel(13),
-        {name: "Meridian", type: "capital", size: 22, y: -7, x: -46}
-    ])
-    addCities(sources.cities.meridia.thaumasia, [
-        ...blankLabel(12),
-        {name: "Solice", type: "subcapital", pos: "l", contrast: true, size: 10, y: 5, x: 18}
-    ])
-    addCities(sources.cities.meridia.vinogradov, [
-        ...blankLabel(4),
-        {name: "Geos", type: "subcapital", contrast: true, size: 10, y: 2, x: -2}
-    ])  
-
-    two.update();
-    two.play();
-
-    addToponymLabel("region", "Boralia", 1152, 47);
-    addToponymLabel("region", "New Scotland", 1435, 214);
-    addToponymLabel("region", "Daedalia", 1257, 584);
-    addToponymLabel("region", "Terra Gelida", 1069, 952);
-
-    addToponymLabel("small region", "Uzboy", 1863, 705);
-
-    addToponymLabel("country", "Meridia", 1759, 546);
-    addToponymLabel("country", "Northern Union", 566, 190);
-    addToponymLabel("country", "Northern Union", 1851, 170);
-    addToponymLabel("country", "East Scotland", 1638, 356);
-
-    addToponymLabel("body", "Lake Tharsis", 1431, 432);
-    addToponymLabel("body", "Solace Sea", 1610, 637);
-    addToponymLabel("body", "Argyre Sea", 1813, 781);
-
-    addToponymLabel("ocean", "Hellas Sea", 412, 721);
-    addToponymLabel("ocean", "Arcadian Ocean", 891, 473);
-    addToponymLabel("ocean", "Acidalian Ocean", 142, 385);
-    addToponymLabel("ocean", "Acidalian Ocean", 1892, 418);
-
-    addToponymLabel("label", "Deimos Island", 911, 319);
-    addToponymLabel("label", "Phobos Island", 911, 419);
-    addToponymLabel("label", "Mount Elysium", 779, 360);
-    addToponymLabel("label", "Marticulus Island", 749, 328);
-    addToponymLabel("label", "Mount Apollinaris", 925, 553);
-    addToponymLabel("label", "Mount Arsia", 1427, 565);
-    addToponymLabel("label", "Mount Pavonia", 1470, 512);
-    addToponymLabel("label", "Mount Ascra", 1508, 464);
-    addToponymLabel("label", "Mount Olympus Island", 1183, 381);
-    
-        
+    // Set the source last, after the load and error listeners exist
+    svgImage.src = SVG_PATH;
 </script>

@@ -1,0 +1,268 @@
+<style>
+    button:focus, input:focus, select:focus, textarea:focus, [contenteditable]:focus {
+        outline:none;
+    }
+</style>
+<head>
+    <meta property="og:title" content="Map of Mars">
+    <meta property="og:description" content="Map of Mars for Space 2213">
+    <meta property="og:url" content="rus1130.github.io/total-acceleration/maps/mars/">
+    <script src="../../src/two.js"></script>
+    <script src="index.js"></script>
+</head>
+<body>
+    
+    
+</body>
+<script>
+    function blankLabel(count){
+        return Array.from({length: count}, (_, i) => ({}));
+    }
+
+    document.addEventListener("click", function(event) {
+        const el = two.renderer.domElement;
+        const rect = el.getBoundingClientRect();
+        const scaleX = WIDTH / rect.width;
+        const scaleY = HEIGHT / rect.height;
+
+        const x = (event.clientX - rect.left) * scaleX;
+        const y = (event.clientY - rect.top) * scaleY;
+
+        console.log(x + ", " + y);
+    });
+
+    const CITY_NAMES = {
+        "src/cities/meridia/ophir/3": "Juven",
+        "src/cities/meridia/ambrosia/0": "New Thessaloniki",
+        "src/cities/uzboy/0": "Iğdır"
+    };
+
+    const sources = {
+        base: "src/baseMap.png",
+        cities: {
+            argyre: "cities/argyre.png",
+            uzboy: "cities/uzboy.png",
+            daedalia: "cities/daedalia.png",
+            boralia: {
+                district1: "cities/boralia/district_1.png",
+                district2: "cities/boralia/district_2.png",
+                district3: "cities/boralia/district_3.png",
+                district4: "cities/boralia/district_4.png",
+            },
+            new_scotland: {
+                west: "cities/new_scotland/west.png",
+                yellow: "cities/new_scotland/yellow.png",
+                blue: "cities/new_scotland/blue.png",
+                red: "cities/new_scotland/red.png",
+            },
+            meridia: {
+                ambrosia: "cities/meridia/ambrosia.png",
+                aurora: "cities/meridia/aurora.png",
+                ophir: "cities/meridia/ophir.png",
+                terra: "cities/meridia/terra.png",
+                thaumasia: "cities/meridia/thaumasia.png",
+                vinogradov: "cities/meridia/vinogradov.png",
+            }
+        },
+        borders: {
+            northern_union: "borders/northern_union.png",
+            meridia: "borders/meridia.png",
+            east_scotland: "borders/east_scotland.png",
+        },
+        subdivisions: {
+            northern_union: {
+                district1: "borders/boralia/district_1.png",
+                district2: "borders/boralia/district_2.png",
+                district3: "borders/boralia/district_3.png",
+                district4: "borders/boralia/district_4.png",
+            },
+            east_scotland: {
+                yellow: "borders/new_scotland/yellow.png",
+                blue: "borders/new_scotland/blue.png",
+                red: "borders/new_scotland/red.png",
+            },
+            meridia: {
+                ambrosia: "borders/meridia/ambrosia.png",
+                aurora: "borders/meridia/aurora.png",
+                ophir: "borders/meridia/ophir.png",
+                terra: "borders/meridia/terra.png",
+                thaumasia: "borders/meridia/thaumasia.png",
+                vinogradov: "borders/meridia/vinogradov.png",
+            }
+        }
+    };
+
+    const WIDTH = 2048;
+    const HEIGHT = 1024;
+    const CITY_SCALE = 1.2;
+    const CITY_DEBUG = 0;
+
+    const two = new Two({
+        width: WIDTH,
+        height: HEIGHT
+    }).appendTo(document.body);
+
+
+
+    const base = two.makeRectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT);
+    base.fill = new Two.Texture(sources.base);
+    base.noStroke();
+
+    // country borders
+    addOverlay(sources.borders.northern_union);
+    addOverlay(sources.borders.meridia);
+    addOverlay(sources.borders.east_scotland);
+
+    // country subdivisions
+    addOverlay(sources.subdivisions.northern_union.district1);
+    addOverlay(sources.subdivisions.northern_union.district2);
+    addOverlay(sources.subdivisions.northern_union.district3);
+    addOverlay(sources.subdivisions.northern_union.district4);
+
+    addOverlay(sources.subdivisions.east_scotland.yellow);
+    addOverlay(sources.subdivisions.east_scotland.blue);
+    addOverlay(sources.subdivisions.east_scotland.red);
+
+    addOverlay(sources.subdivisions.meridia.ambrosia);
+    addOverlay(sources.subdivisions.meridia.aurora);
+    addOverlay(sources.subdivisions.meridia.ophir);
+    addOverlay(sources.subdivisions.meridia.terra);
+    addOverlay(sources.subdivisions.meridia.thaumasia);
+    addOverlay(sources.subdivisions.meridia.vinogradov);
+
+    for(let [type, source] of Object.entries(sources.subdivisions.meridia)){
+        getFirstNonTransparentColor("src/"+source).then(color => {
+            console.log(type, "color: ", color);
+        });
+    }
+
+    //boralia
+    addCities(sources.cities.boralia.district1, [
+        {name: "Spit",   type: "default", pos: "r", y: 0},
+        {name: "Jury",   type: "default", pos: "r", y: 2, x: -2},
+        {name: "Khua",   type: "default", pos: "r", y: 3},
+        {name: "Spirin", type: "capital", pos: "r", x: 2},
+    ])
+
+    addCities(sources.cities.boralia.district2, [
+        {name: "Akatol",     type: "default", pos: "l"},
+        {name: "Borderline", type: "default", pos: "r", y: 4},
+        {name: "Whiteice",   type: "subcapital", pos: "r", y: -4, x: -4},
+    ])
+
+    addCities(sources.cities.boralia.district3, [
+        {name: "Acida", type: "default", pos: "l", contrast: true, x: 10, y: -4},
+        {name: "Shipport", type: "subcapital", pos: "l", y: -2},
+    ])
+
+    addCities(sources.cities.boralia.district4, [
+        {name: "Ironhull", type: "subcapital", pos: "r", x: 1},
+        {name: "Telaroute", type: "default", pos: "l", x: 2, y: 4},
+    ])
+
+    // new scotland
+    addCities(sources.cities.new_scotland.west, [
+        {name: "Olympia"},
+        {},
+        {name: "Patron"}
+
+    ])
+    addCities(sources.cities.new_scotland.yellow, [
+        {name: "Nilo", type: "subcapital", pos: "r", contrast: true},
+    ])
+    addCities(sources.cities.new_scotland.blue, [
+        {},
+        {name: "Temper", type: "subcapital", pos: "r", y: -5, x: -27, contrast: true},
+    ])
+    addCities(sources.cities.new_scotland.red, [
+        {name: "Sacra", contrast: true, type: "default", y: 2.7, x: -1},
+        {name: "Kassey", type: "capital", pos: "l", y: -4, x: 2}
+    ])
+
+    // argyre
+    addCities(sources.cities.argyre, [
+        {},
+        {name: "Arkhangelsk"},
+        {name: "Argyre City", contrast: true, pos: "l"},
+    ])
+
+    // uzboy
+    addCities(sources.cities.uzboy, [
+        ...blankLabel(3),
+        {name: "Bosos", contrast: true, y: 3, x: -1},
+        {name: "Dehi", pos: "l", y: -2, x: 1, contrast: true},
+    ])
+
+    // daedalia
+    addCities(sources.cities.daedalia, [
+        ...blankLabel(5),
+        {name: "Agan", y: 1.5, x: -1.2},
+        ...blankLabel(1),
+        {name: "Memnon", x: -0.4},
+        {name: "Pavonia", y: -3.5, x: -3},
+        {name: "Arsia", pos: "l", y: -1},
+        {name: "Ascra", y: 1}
+    ])
+
+    // meridia
+    addCities(sources.cities.meridia.ambrosia, [
+        ...blankLabel(3),
+        {name: "New Sicily", contrast: true, type: "subcapital", y: 3, x: -2, size: 10}
+    ])
+    addCities(sources.cities.meridia.aurora, [
+        ...blankLabel(26),
+        {name: "Oxia", pos: "r", y: 0, type: "subcapital", contrast: true, size: 10},
+    ])
+    addCities(sources.cities.meridia.ophir, [
+        ...blankLabel(4),
+        {name: "Xanthus", contrast: true, type: "subcapital", size: 12, x: -1}
+    ])
+    addCities(sources.cities.meridia.terra, [
+        ...blankLabel(13),
+        {name: "Meridian", type: "capital", size: 22, y: -7, x: -46}
+    ])
+    addCities(sources.cities.meridia.thaumasia, [
+        ...blankLabel(12),
+        {name: "Solice", type: "subcapital", pos: "l", contrast: true, size: 10, y: 5, x: 18}
+    ])
+    addCities(sources.cities.meridia.vinogradov, [
+        ...blankLabel(4),
+        {name: "Geos", type: "subcapital", contrast: true, size: 10, y: 2, x: -2}
+    ])  
+
+    two.update();
+    two.play();
+
+    addToponymLabel("region", "Boralia", 1152, 47);
+    addToponymLabel("region", "New Scotland", 1435, 214);
+    addToponymLabel("region", "Daedalia", 1257, 584);
+    addToponymLabel("region", "Terra Gelida", 1069, 952);
+
+    addToponymLabel("small region", "Uzboy", 1863, 705);
+
+    addToponymLabel("country", "Meridia", 1759, 546);
+    addToponymLabel("country", "Northern Union", 566, 190);
+    addToponymLabel("country", "Northern Union", 1851, 170);
+    addToponymLabel("country", "East Scotland", 1638, 356);
+
+    addToponymLabel("body", "Lake Tharsis", 1431, 432);
+    addToponymLabel("body", "Solace Sea", 1610, 637);
+    addToponymLabel("body", "Argyre Sea", 1813, 781);
+
+    addToponymLabel("ocean", "Hellas Sea", 412, 721);
+    addToponymLabel("ocean", "Arcadian Ocean", 891, 473);
+    addToponymLabel("ocean", "Acidalian Ocean", 142, 385);
+    addToponymLabel("ocean", "Acidalian Ocean", 1892, 418);
+
+    addToponymLabel("label", "Deimos Island", 911, 319);
+    addToponymLabel("label", "Phobos Island", 911, 419);
+    addToponymLabel("label", "Mount Elysium", 779, 360);
+    addToponymLabel("label", "Marticulus Island", 749, 328);
+    addToponymLabel("label", "Mount Apollinaris", 925, 553);
+    addToponymLabel("label", "Mount Arsia", 1427, 565);
+    addToponymLabel("label", "Mount Pavonia", 1470, 512);
+    addToponymLabel("label", "Mount Ascra", 1508, 464);
+    addToponymLabel("label", "Mount Olympus Island", 1183, 381);
+    
+        
+</script>
