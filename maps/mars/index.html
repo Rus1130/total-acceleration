@@ -15,26 +15,15 @@
         position: fixed;
         inset: 0;
         overflow: hidden;
+        width: 100%;
+        height: 100%;
         cursor: grab;
         touch-action: none;
         user-select: none;
     }
 
-    #viewer.dragging {
+    #viewer:active {
         cursor: grabbing;
-    }
-
-    #svgContainer {
-        position: absolute;
-        left: 0;
-        top: 0;
-        transform-origin: 0 0;
-    }
-
-    #svgContainer img {
-        display: block;
-        max-width: none;
-        max-height: none;
     }
 
     #controls {
@@ -92,9 +81,7 @@
 </head>
 
 <body>
-    <div id="viewer">
-        <div id="svgContainer"><img id="svgImage" alt="Mars map" draggable="false"></div>
-    </div>
+    <div id="viewer"></div>
 
     <div id="controls">
         <button id="zoomIn">+</button>
@@ -108,202 +95,60 @@
     <div id="status">Loading...</div>
 </body>
 
+<script src="https://cdn.jsdelivr.net/npm/openseadragon@5.0.1/build/openseadragon/openseadragon.min.js"></script>
 <script>
-    const SVG_PATH = "map.svg";
+    // Must match the size vips reported and the dzsave settings (these are the defaults)
+    const MAP_WIDTH = 10885;
+    const MAP_HEIGHT = 6123;
 
-    const viewer = document.getElementById("viewer");
-    const svgImage = document.getElementById("svgImage");
-    const container = document.getElementById("svgContainer");
     const zoomLevel = document.getElementById("zoomLevel");
     const status = document.getElementById("status");
 
-    const view = {
-        scale: 1,
-        x: 0,
-        y: 0,
-        minScale: 0.01,
-        maxScale: 100,
-        dragging: false,
-        lastX: 0,
-        lastY: 0,
-        pointers: new Map(),
-        pinch: null,
-        width: 0,
-        height: 0
-    };
-
-    function render() {
-        container.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.scale})`;
-
-        zoomLevel.textContent = `${(view.scale * 100).toFixed(2)}%`;
-    }
-
-    function clampScale(scale) {
-        return Math.min(view.maxScale, Math.max(view.minScale, scale));
-    }
-
-    function fit() {
-        if (!view.width || !view.height) return;
-
-        view.scale = Math.min(
-            viewer.clientWidth / view.width,
-            viewer.clientHeight / view.height
-        );
-
-        // Very large maps need to zoom out further than the default limit
-        view.minScale = Math.min(0.01, view.scale / 2);
-
-        view.x = (viewer.clientWidth - view.width * view.scale) / 2;
-        view.y = (viewer.clientHeight - view.height * view.scale) / 2;
-
-        render();
-    }
-
-    function zoomAt(factor, cx, cy) {
-        const nextScale = clampScale(view.scale * factor);
-        const ratio = nextScale / view.scale;
-
-        view.x = cx - (cx - view.x) * ratio;
-        view.y = cy - (cy - view.y) * ratio;
-        view.scale = nextScale;
-
-        render();
-    }
-
-    function localPoint(event) {
-        const rect = viewer.getBoundingClientRect();
-
-        return { x: event.clientX - rect.left, y: event.clientY - rect.top };
-    }
-
-    // Restart the drag or pinch whenever the number of fingers changes
-    function startGesture() {
-        const points = [...view.pointers.values()];
-
-        view.pinch = null;
-        view.dragging = points.length === 1;
-        viewer.classList.toggle("dragging", view.dragging);
-
-        if (view.dragging) {
-            view.lastX = points[0].x;
-            view.lastY = points[0].y;
+    const viewer = OpenSeadragon({
+        id: "viewer",
+        drawer: "canvas",
+        showNavigationControl: false,
+        maxZoomPixelRatio: 4,
+        gestureSettingsMouse: { clickToZoom: false, dblClickToZoom: true },
+        tileSources: {
+            Image: {
+                xmlns: "http://schemas.microsoft.com/deepzoom/2008",
+                Url: "tiles_files/",
+                Format: "jpeg",
+                Overlap: "1",
+                TileSize: "254",
+                Size: { Width: String(MAP_WIDTH), Height: String(MAP_HEIGHT) }
+            }
         }
+    });
 
-        if (points.length === 2) {
-            view.pinch = {
-                distance: Math.hypot(
-                    points[0].x - points[1].x,
-                    points[0].y - points[1].y
-                ) || 1,
-                scale: view.scale,
-                x: view.x,
-                y: view.y,
-                midX: (points[0].x + points[1].x) / 2,
-                midY: (points[0].y + points[1].y) / 2
-            };
-        }
+    function showZoom() {
+        const viewport = viewer.viewport;
+        const zoom = viewport.viewportToImageZoom(viewport.getZoom(true));
+
+        zoomLevel.textContent = `${(zoom * 100).toFixed(2)}%`;
     }
 
-    svgImage.addEventListener("load", function() {
-        // An SVG without width/height can report a size of 0 in some browsers
-        view.width = svgImage.naturalWidth || 1000;
-        view.height = svgImage.naturalHeight || 1000;
+    function zoomBy(factor) {
+        viewer.viewport.zoomBy(factor);
+        viewer.viewport.applyConstraints();
+    }
 
-        svgImage.width = view.width;
-        svgImage.height = view.height;
-
+    viewer.addHandler("open", function() {
         status.textContent = "Loaded";
-        fit();
+        showZoom();
     });
 
-    svgImage.addEventListener("error", function() {
-        status.textContent = `Failed to load ${SVG_PATH}`;
+    viewer.addHandler("animation", showZoom);
+
+    viewer.addHandler("tile-load-failed", function() {
+        status.textContent = "Some tiles failed to load. Check the tiles_files folder.";
     });
 
-    viewer.addEventListener("wheel", function(event) {
-        event.preventDefault();
-
-        // Some browsers report lines or pages instead of pixels
-        const unit = [1, 16, viewer.clientHeight][event.deltaMode];
-        const point = localPoint(event);
-
-        zoomAt(Math.exp(-event.deltaY * unit * 0.0015), point.x, point.y);
-    }, { passive: false });
-
-    viewer.addEventListener("pointerdown", function(event) {
-        if (event.button !== 0) return;
-
-        viewer.setPointerCapture(event.pointerId);
-        view.pointers.set(event.pointerId, localPoint(event));
-        startGesture();
-    });
-
-    viewer.addEventListener("pointermove", function(event) {
-        if (!view.pointers.has(event.pointerId)) return;
-
-        const point = localPoint(event);
-        view.pointers.set(event.pointerId, point);
-
-        if (view.pointers.size === 1 && view.dragging) {
-            view.x += point.x - view.lastX;
-            view.y += point.y - view.lastY;
-
-            view.lastX = point.x;
-            view.lastY = point.y;
-
-            render();
-        }
-
-        if (view.pointers.size === 2 && view.pinch) {
-            const points = [...view.pointers.values()];
-
-            const distance = Math.hypot(
-                points[0].x - points[1].x,
-                points[0].y - points[1].y
-            );
-
-            const midX = (points[0].x + points[1].x) / 2;
-            const midY = (points[0].y + points[1].y) / 2;
-
-            const nextScale = clampScale(
-                view.pinch.scale * distance / view.pinch.distance
-            );
-            const ratio = nextScale / view.pinch.scale;
-
-            view.x = midX - (view.pinch.midX - view.pinch.x) * ratio;
-            view.y = midY - (view.pinch.midY - view.pinch.y) * ratio;
-
-            view.scale = nextScale;
-
-            render();
-        }
-    });
-
-    function endPointer(event) {
-        if (!view.pointers.delete(event.pointerId)) return;
-
-        startGesture();
-    }
-
-    viewer.addEventListener("pointerup", endPointer);
-    viewer.addEventListener("pointercancel", endPointer);
-
-    viewer.addEventListener("dblclick", function(event) {
-        const point = localPoint(event);
-
-        zoomAt(2, point.x, point.y);
-    });
-
-    document.getElementById("zoomIn").addEventListener("click", function() {
-        zoomAt(1.5, viewer.clientWidth / 2, viewer.clientHeight / 2);
-    });
-
-    document.getElementById("zoomOut").addEventListener("click", function() {
-        zoomAt(1 / 1.5, viewer.clientWidth / 2, viewer.clientHeight / 2);
-    });
-
-    document.getElementById("fit").addEventListener("click", fit);
-    document.getElementById("reset").addEventListener("click", fit);
+    document.getElementById("zoomIn").addEventListener("click", () => zoomBy(1.5));
+    document.getElementById("zoomOut").addEventListener("click", () => zoomBy(1 / 1.5));
+    document.getElementById("fit").addEventListener("click", () => viewer.viewport.goHome());
+    document.getElementById("reset").addEventListener("click", () => viewer.viewport.goHome());
 
     document.getElementById("fullscreen").addEventListener("click", async function() {
         try {
@@ -316,9 +161,4 @@
             status.textContent = "Fullscreen is not available";
         }
     });
-
-    window.addEventListener("resize", fit);
-
-    // Set the source last, after the load and error listeners exist
-    svgImage.src = SVG_PATH;
 </script>
