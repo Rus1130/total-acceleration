@@ -95,10 +95,10 @@
     <div id="status">Loading...</div>
 </body>
 
-<script src="https://cdn.jsdelivr.net/npm/openseadragon@5.0.1/build/openseadragon/openseadragon.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/openseadragon@6.0.2/build/openseadragon/openseadragon.min.js"></script>
 <script>
-    const MAP_WIDTH = 43540;
-    const MAP_HEIGHT = 24491;
+    const MAP_WIDTH = 43529;
+    const MAP_HEIGHT = 24492;
 
     const zoomLevel = document.getElementById("zoomLevel");
     const status = document.getElementById("status");
@@ -115,6 +115,10 @@
             flickEnabled: false
         },
         maxZoomPixelRatio: 4,
+        minPixelRatio: 1,
+        maxImageCacheCount: 600,
+        tileRetryMax: 3,
+        tileRetryDelay: 1000,
         gestureSettingsMouse: {
             clickToZoom: false,
             dblClickToZoom: true,
@@ -125,8 +129,8 @@
                 xmlns: "http://schemas.microsoft.com/deepzoom/2008",
                 Url: "mars_files/",
                 Format: "png",
-                Overlap: "0",
-                TileSize: "512",
+                Overlap: "1",
+                TileSize: "254",
                 Size: {
                     Width: String(MAP_WIDTH),
                     Height: String(MAP_HEIGHT)
@@ -155,7 +159,7 @@
     viewer.addHandler("update-viewport", showZoom);
 
     viewer.addHandler("tile-load-failed", function() {
-        status.textContent = "Some tiles failed to load. Check the tiles_files folder.";
+        status.textContent = "Some tiles failed to load. Check the mars_files folder.";
     });
 
     document.getElementById("zoomIn").addEventListener("click", () => zoomBy(1.5));
