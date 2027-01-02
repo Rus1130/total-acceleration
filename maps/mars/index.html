@@ -52,6 +52,58 @@
         background-color: #e0e0e0;
     }
 
+    #searchBox {
+        position: relative;
+    }
+
+    #search {
+        box-sizing: border-box;
+        height: 100%;
+        width: 200px;
+        background-color: #fff;
+        color: #222;
+        border: 1px solid #bbb;
+        padding: 6px 10px;
+        font-family: monospace;
+    }
+
+    #searchList {
+        box-sizing: content-box;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        max-height: 300px; /* 10 entries of 30px */
+        overflow-y: auto;
+        background-color: #fff;
+        color: #222;
+        border: 1px solid #bbb;
+    }
+
+    #searchList[hidden] {
+        display: none;
+    }
+
+    #searchList div {
+        box-sizing: border-box;
+        height: 30px;
+        line-height: 18px;
+        padding: 6px 10px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        cursor: pointer;
+    }
+
+    #searchList div.active {
+        background-color: #e0e0e0;
+    }
+
+    #searchList div.empty {
+        color: #777;
+        cursor: default;
+    }
+
     #zoomLevel {
         position: fixed;
         bottom: 10px;
@@ -89,6 +141,11 @@
         <button id="fit">Fit</button>
         <button id="reset">Reset</button>
         <button id="fullscreen">Fullscreen</button>
+        <div id="searchBox">
+            <input id="search" type="text" placeholder="Search cities..." aria-label="Search" autocomplete="off" spellcheck="false"
+                role="combobox" aria-expanded="false" aria-controls="searchList" aria-autocomplete="list">
+            <div id="searchList" role="listbox" hidden></div>
+        </div>
     </div>
 
     <div id="zoomLevel">100%</div>
@@ -105,6 +162,8 @@
     // svg
     const MAP_WIDTH = 51628;
     const MAP_HEIGHT = 25625;
+
+
 
     const zoomLevel = document.getElementById("zoomLevel");
     const status = document.getElementById("status");
@@ -142,6 +201,174 @@
                     Height: String(MAP_HEIGHT)
                 }
             }
+        }
+    });
+
+    let SEARCH_ITEMS = [];
+
+    async function loadCities() {
+        try {
+            const response = await fetch("cities.txt");
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+            const text = await response.text();
+
+            SEARCH_ITEMS = text.split(/\r?\n/).map(x=>{
+                let arr = x.split(",")
+                return {
+                    fid: arr[0],
+                    name: arr[1],
+                    size: arr[2],
+                    x: arr[3],
+                    y: arr[4]
+                }
+            })
+
+            if (!searchList.hidden) renderList();
+        } catch (error) {
+            console.error(error);
+            status.textContent = "Could not load cities.txt";
+        }
+    }
+
+    loadCities();
+
+    const search = document.getElementById("search");
+    const searchList = document.getElementById("searchList");
+
+    const TARGET_ZOOM = 1.5;
+
+    // Runs when a valid entry is clicked or entered
+    function onSelect(item) {
+        const x = parseFloat(item.x);
+        const y = parseFloat(item.y);
+
+        if (!Number.isFinite(x) || !Number.isFinite(y)) {
+            status.textContent = `No coordinates for ${item.name}`;
+            return;
+        }
+
+        if (!viewer.isOpen()) return;
+
+        const viewport = viewer.viewport;
+        const point = viewport.imageToViewportCoordinates(
+            x * MAP_WIDTH / 4520,
+            y * MAP_HEIGHT / 2260
+        );
+
+        viewport.zoomTo(viewport.imageToViewportZoom(TARGET_ZOOM), null, true);
+        viewport.panTo(point, true);
+        viewport.applyConstraints();
+    }
+
+    let matches = [];
+    let activeIndex = -1;
+
+    function renderList() {
+        const query = search.value.trim().toLowerCase();
+        matches = SEARCH_ITEMS
+            .filter(item => item.name.toLowerCase().includes(query))
+            .sort((a, b) => a.name.localeCompare(b.name));
+        
+        const exact = matches.findIndex(item => item.name.toLowerCase() === query);
+        activeIndex = exact >= 0 ? exact : (query && matches.length ? 0 : -1);
+        searchList.replaceChildren();
+
+        matches.forEach((item, index) => {
+            const option = document.createElement("div");
+            option.id = `searchOption${index}`;
+            option.setAttribute("role", "option");
+            option.textContent = item.name;
+            option.addEventListener("pointermove", () => setActive(index));
+            option.addEventListener("click", () => selectItem(item));
+            searchList.appendChild(option);
+        });
+
+        if (!matches.length) {
+            const empty = document.createElement("div");
+            empty.className = "empty";
+            empty.textContent = "No match found";
+            searchList.appendChild(empty);
+        }
+
+        searchList.hidden = false;
+        search.setAttribute("aria-expanded", "true");
+        setActive(activeIndex);
+    }
+
+    function setActive(index) {
+        activeIndex = index;
+        search.removeAttribute("aria-activedescendant");
+
+        matches.forEach((name, i) => {
+            const option = searchList.children[i];
+            option.classList.toggle("active", i === index);
+            option.setAttribute("aria-selected", String(i === index));
+
+            if (i === index) {
+                search.setAttribute("aria-activedescendant", option.id);
+                option.scrollIntoView({ block: "nearest" });
+            }
+        });
+    }
+
+    function closeList() {
+        searchList.hidden = true;
+        search.setAttribute("aria-expanded", "false");
+        search.removeAttribute("aria-activedescendant");
+    }
+
+    let hasSearched = false;
+
+    function selectItem(item) {
+        search.value = item.name;
+        hasSearched = true;
+        closeList();
+        onSelect(item);
+    }
+
+    search.addEventListener("input", () => {
+        hasSearched = false;
+        renderList();
+    });
+    search.addEventListener("focus", renderList);
+    search.addEventListener("click", () => {
+        if (hasSearched) {
+            search.value = "";
+            hasSearched = false;
+        }
+        renderList();
+    });
+    search.addEventListener("blur", closeList);
+
+    // Keep focus on the input while clicking or scrolling the list
+    searchList.addEventListener("mousedown", event => event.preventDefault());
+
+    search.addEventListener("keydown", event => {
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault();
+
+            if (searchList.hidden) {
+                renderList();
+            }
+
+            if (!matches.length) return;
+
+            const step = event.key === "ArrowDown" ? 1 : -1;
+            const next = activeIndex < 0 && step < 0 ? matches.length - 1 : activeIndex + step;
+            setActive((next + matches.length) % matches.length);
+        } else if (event.key === "Enter") {
+            // Highlighted entry if the list is open, otherwise an exact match
+            const query = search.value.trim().toLowerCase();
+            const name = !searchList.hidden && activeIndex >= 0
+                ? matches[activeIndex]
+                : SEARCH_ITEMS.find(x => x.name.toLowerCase() === query);
+
+            if (name) {
+                selectItem(name);
+            }
+        } else if (event.key === "Escape") {
+            closeList();
         }
     });
 
