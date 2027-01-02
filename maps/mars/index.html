@@ -59,7 +59,7 @@
     #search {
         box-sizing: border-box;
         height: 100%;
-        width: 200px;
+        width: 300px;
         background-color: #fff;
         color: #222;
         border: 1px solid #bbb;
@@ -142,7 +142,7 @@
         <button id="reset">Reset</button>
         <button id="fullscreen">Fullscreen</button>
         <div id="searchBox">
-            <input id="search" type="text" placeholder="Search cities..." aria-label="Search" autocomplete="off" spellcheck="false"
+            <input id="search" type="text" placeholder="Search..." aria-label="Search" autocomplete="off" spellcheck="false"
                 role="combobox" aria-expanded="false" aria-controls="searchList" aria-autocomplete="list">
             <div id="searchList" role="listbox" hidden></div>
         </div>
@@ -206,37 +206,55 @@
 
     let SEARCH_ITEMS = [];
 
-    async function loadCities() {
+    async function loadCSVAsTXT(name, type) {
         try {
-            const response = await fetch("cities.txt");
+            const response = await fetch(`${name}.txt`);
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
             const text = await response.text();
 
-            SEARCH_ITEMS = text.split(/\r?\n/).map(x=>{
+            let items = text.split(/\r?\n/).map(x=>{
                 let arr = x.split(",")
-                return {
-                    fid: arr[0],
-                    name: arr[1],
-                    size: arr[2],
-                    x: arr[3],
-                    y: arr[4]
+
+                switch(type){
+                    case "cities": {
+                        return {
+                            type: "city",
+                            fid: arr[0],
+                            name: arr[1],
+                            size: arr[2],
+                            x: arr[3],
+                            y: arr[4]
+                        }
+                    } break;
+                    case "countries": {
+                        return {
+                            type: "country",
+                            fid: arr[0],
+                            name: "@"+arr[1],
+                            x: arr[2],
+                            y: arr[3]
+                        }
+                    } break;
+
                 }
+
             })
+
+            SEARCH_ITEMS.push(...items)
 
             if (!searchList.hidden) renderList();
         } catch (error) {
             console.error(error);
-            status.textContent = "Could not load cities.txt";
+            status.textContent = `Could not load ${name}.txt`;
         }
     }
 
-    loadCities();
+    loadCSVAsTXT("cities", "cities");
+    loadCSVAsTXT("countries", "countries");
 
     const search = document.getElementById("search");
     const searchList = document.getElementById("searchList");
-
-    const TARGET_ZOOM = 2.5;
 
     // Runs when a valid entry is clicked or entered
     function onSelect(item) {
@@ -255,6 +273,10 @@
             x * MAP_WIDTH / 4520,
             y * MAP_HEIGHT / 2260
         );
+
+        let TARGET_ZOOM = 3.69;
+        if(item.type == "city") TARGET_ZOOM = 2.5;
+        else if(item.type == "country") TARGET_ZOOM = 0.4;
 
         viewport.zoomTo(viewport.imageToViewportZoom(TARGET_ZOOM), null, true);
         viewport.panTo(point, true);
